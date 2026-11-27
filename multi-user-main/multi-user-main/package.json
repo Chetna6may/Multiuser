@@ -1,0 +1,42 @@
+{
+  "name": "multi-user-doc-editor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js",
+    "build:collab": "esbuild build-src/collab-entry.js --bundle --format=esm --platform=browser --outfile=public/vendor/collab.bundle.js",
+    "build:collab-css": "esbuild build-src/collab-styles.css --bundle --outfile=public/vendor/quill.snow.bundle.css",
+    "postinstall": "node build-src/postinstall.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@google/genai": "^2.19.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "docx": "^9.7.1",
+    "dotenv": "^17.4.2",
+    "express": "^5.1.0",
+    "google-auth-library": "^11.0.2",
+    "jsonwebtoken": "^9.0.2",
+    "jspdf": "^4.2.1",
+    "lodash.debounce": "^4.0.8",
+    "lowdb": "^7.0.1",
+    "quill": "^2.0.3",
+    "quill-cursors": "^4.0.2",
+    "ws": "^8.18.0",
+    "y-quill": "^1.0.0",
+    "y-websocket": "^2.0.4",
+    "yjs": "^13.6.20"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

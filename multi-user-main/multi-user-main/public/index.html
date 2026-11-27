@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StudySync</title>
+<script>
+  // Applies a saved dark-mode choice before any CSS paints, so there's no
+  // flash of the wrong theme. app.js sets/reads the same localStorage key.
+  (function () {
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/vendor/quill.snow.bundle.css" />
+<link rel="stylesheet" href="/style.css" />
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+  <!-- Auth -->
+  <section id="authView" class="screen auth-screen">
+    <div class="card auth-card">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+        </span>
+        <h1>StudySync</h1>
+        <p class="brand-sub">Study together, in real time.</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Log in</button>
+        <button class="tab" data-tab="register">Sign up</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label>Username</label>
+        <input type="text" id="loginUsername" autocomplete="username" required />
+        <label>Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required />
+        <button type="submit" class="primary full">Log in</button>
+        <p class="error" id="loginError"></p>
+      </form>
+
+      <form id="registerForm" class="auth-form" hidden>
+        <label>Username</label>
+        <input type="text" id="registerUsername" autocomplete="username" required />
+        <label>Password <span class="hint">(min 6 characters)</span></label>
+        <input type="password" id="registerPassword" autocomplete="new-password" required minlength="6" />
+        <button type="submit" class="primary full">Create account</button>
+        <p class="error" id="registerError"></p>
+      </form>
+
+      <div id="googleAuthSection" class="google-section" hidden>
+        <div class="divider"><span>or</span></div>
+        <div id="googleBtnContainer" class="google-btn-container"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="dashboardView" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark small">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="12" y2="16"/></svg>
+        </span>
+        <span>StudySync</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-filter="all">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,11 12,4 20,11"/><path d="M6,10 V20 H18 V10"/></svg></span> All Documents
+        </button>
+        <button class="nav-item" data-filter="owned">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6 7-6s7 2.1 7 6"/></svg></span> Owned by Me
+        </button>
+        <button class="nav-item" data-filter="shared">
+          <span class="nav-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17.5" cy="9" r="2.3"/><path d="M16 14.2c2.6.5 4 2.4 4 5.8"/></svg></span> Shared with Me
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span id="sidebarAvatar" class="avatar"></span>
+          <span id="whoami" class="whoami"></span>
+        </div>
+        <button id="logoutBtn" class="ghost full">Log out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="content-topbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="17" height="17"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 5L20.49 19l-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+          <input type="text" id="searchInput" placeholder="Search documents…" />
+        </div>
+        <button id="createDocBtn" class="primary">+ New Document</button>
+      </div>
+
+      <div class="open-link-row">
+        <input type="text" id="openLinkInput" placeholder="Have a document link someone shared with you? Paste it here…" />
+        <button id="openLinkBtn" class="ghost">Open</button>
+      </div>
+      <p class="error" id="openLinkError"></p>
+
+      <div class="new-doc-row" id="newDocRow" hidden>
+        <input type="text" id="newDocTitle" placeholder="Name your new document…" />
+        <button id="confirmCreateBtn" class="primary">Create</button>
+        <button id="cancelCreateBtn" class="ghost">Cancel</button>
+      </div>
+      <p class="error" id="dashboardError"></p>
+
+      <h2 id="docListHeading" class="section-heading">All Documents</h2>
+      <div id="docList" class="doc-grid"></div>
+    </main>
+  </section>
+
+  <!-- Editor -->
+  <section id="editorView" class="screen" hidden>
+    <header class="topbar">
+      <button id="backBtn" class="icon-btn" title="Back to documents">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.5 4.5L8 12l7.5 7.5 1.4-1.4L10.8 12l6.1-6.1z"/></svg>
+      </button>
+      <h1 id="docTitle">Untitled</h1>
+      <div class="topbar-right">
+        <div id="presenceList" class="presence-list"></div>
+        <span id="viewOnlyBadge" class="status-pill" hidden>View only</span>
+        <span id="syncStatus" class="status-pill">Offline</span>
+        <button id="summarizeBtn" class="icon-btn ai-btn" title="Summarize document" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2 L13.2 8.8 L20 10 L13.2 11.2 L12 18 L10.8 11.2 L4 10 L10.8 8.8 Z"/></svg>
+          Summarize
+        </button>
+        <button id="grammarBtn" class="icon-btn ai-btn" title="Fix grammar &amp; spelling" hidden>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2 L13.2 8.8 L20 10 L13.2 11.2 L12 18 L10.8 11.2 L4 10 L10.8 8.8 Z"/></svg>
+          Fix Grammar
+        </button>
+        <div id="exportGroup" class="export-group" hidden>
+          <select id="exportFormat" title="Export format">
+            <option value="pdf">PDF</option>
+            <option value="docx">Word (.docx)</option>
+          </select>
+          <button id="exportBtn" class="ghost" title="Download this document">Export</button>
+        </div>
+        <button id="copyLinkBtn" class="ghost" title="Copy this document's link" hidden>Copy Link</button>
+        <button id="tasksToggleBtn" class="ghost" hidden>Tasks</button>
+        <button id="insightsToggleBtn" class="ghost" hidden>Insights</button>
+        <button id="historyToggleBtn" class="ghost" hidden>History</button>
+        <button id="commentsToggleBtn" class="ghost" hidden>Comments</button>
+        <button id="shareToggleBtn" class="ghost" hidden>Share</button>
+      </div>
+    </header>
+
+    <p class="error" id="exportError"></p>
+
+    <div id="sharePanel" class="panel" hidden>
+      <h3>Shared with</h3>
+      <ul id="collaboratorList"></ul>
+      <form id="shareForm">
+        <input type="text" id="shareUsername" placeholder="Add collaborator by username…" />
+        <select id="shareRole">
+          <option value="editor">Can edit</option>
+          <option value="viewer">Can view</option>
+        </select>
+        <button type="submit" class="primary">Add</button>
+      </form>
+      <p class="error" id="shareError"></p>
+    </div>
+
+    <div id="tasksPanel" class="panel" hidden>
+      <div class="ai-panel-header">
+        <h3>Tasks</h3>
+        <button id="tasksPanelClose" class="icon-btn" title="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+
+      <button id="taskFromSelectionBtn" class="ghost" hidden>+ Task from Selection</button>
+
+      <div id="taskCreateForm" class="task-create-form" hidden>
+        <p id="taskSelectedText" class="task-selected-text"></p>
+        <div class="task-form-row">
+          <select id="taskAssignee"><option value="">Unassigned</option></select>
+          <input type="date" id="taskDueDate" />
+          <select id="taskPriority">
+            <option value="low">Low priority</option>
+            <option value="medium" selected>Medium priority</option>
+            <option value="high">High priority</option>
+          </select>
+        </div>
+        <div class="task-form-actions">
+          <button id="taskCreateConfirmBtn" class="primary">Add Task</button>
+          <button id="taskCreateCancelBtn" class="ghost">Cancel</button>
+        </div>
+      </div>
+      <p class="error" id="taskError"></p>
+
+      <ul id="taskList" class="task-list"></ul>
+    </div>
+
+    <div id="insightsPanel" class="panel" hidden>
+      <div class="ai-panel-header">
+        <h3>Document Insights</h3>
+        <button id="insightsPanelClose" class="icon-btn" title="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+      <div id="insightsStats" class="insights-stats"></div>
+      <h3 class="insights-subheading">Contribution</h3>
+      <div id="insightsContributors" class="insights-contributors"></div>
+    </div>
+
+    <div id="historyPanel" class="panel" hidden>
+      <div class="ai-panel-header">
+        <h3>Version History</h3>
+        <button id="historyPanelClose" class="icon-btn" title="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+      <form id="saveVersionForm" class="save-version-row">
+        <input type="text" id="versionLabel" placeholder="Label this checkpoint (optional)…" />
+        <button type="submit" class="primary">Save Version Now</button>
+      </form>
+      <p class="error" id="historyError"></p>
+      <p class="insights-subheading" style="margin-top:0.5rem;">Versions also save automatically as people edit.</p>
+      <ul id="versionList" class="version-list"></ul>
+    </div>
+
+    <div id="commentsPanel" class="panel" hidden>
+      <div class="ai-panel-header">
+        <h3>Comments</h3>
+        <button id="commentsPanelClose" class="icon-btn" title="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+      <button id="commentFromSelectionBtn" class="ghost" type="button" style="margin-bottom:0.6rem;">+ Comment on Selection</button>
+
+      <div id="commentCreateForm" class="comment-create-form" hidden>
+        <p id="commentSelectedText" class="comment-quoted"></p>
+        <textarea id="commentText" rows="2" placeholder="Add a comment… use @username to mention someone"></textarea>
+        <div class="task-form-actions">
+          <button id="commentCreateConfirmBtn" class="primary" type="button">Comment</button>
+          <button id="commentCreateCancelBtn" class="ghost" type="button">Cancel</button>
+        </div>
+      </div>
+      <p class="error" id="commentError"></p>
+
+      <ul id="commentList" class="comment-list"></ul>
+    </div>
+
+    <div id="aiPanel" class="panel ai-panel" hidden>
+      <div class="ai-panel-header">
+        <h3 id="aiPanelTitle">AI Suggestion</h3>
+        <button id="aiPanelClose" class="icon-btn" title="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+        </button>
+      </div>
+      <div id="aiPanelBody" class="ai-panel-body"></div>
+      <div id="aiPanelActions" class="ai-panel-actions" hidden>
+        <button id="aiApplyBtn" class="primary">Apply to document</button>
+        <button id="aiDiscardBtn" class="ghost">Discard</button>
+      </div>
+      <p class="error" id="aiError"></p>
+    </div>
+
+    <div id="editorContainer"><div id="editor"></div></div>
+  </section>
+
+  <button id="themeToggleBtn" class="theme-toggle" title="Toggle dark mode">
+    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+  </button>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

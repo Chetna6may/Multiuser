@@ -1,0 +1,4 @@
+/* Bundled into public/vendor/quill.snow.bundle.css (see package.json
+   "build:collab-css") so Quill's theme CSS is served locally, same reason
+   as the JS bundle. */
+@import "quill/dist/quill.snow.css";
